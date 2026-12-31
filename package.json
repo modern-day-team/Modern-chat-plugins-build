@@ -4,6 +4,10 @@
   "description": "Modern Chat 桌面版 .modernchatplugin / .modcp 插件打包工具",
   "main": "dist-electron/main/index.js",
   "license": "MIT",
+  "author": {
+    "name": "Modern Day Team",
+    "email": "furina520@foxmail.com"
+  },
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "vite build && tsc -p tsconfig.node.json",
@@ -54,40 +58,17 @@
     ],
     "win": {
       "icon": "icon.ico",
-      "target": [
-        {
-          "target": "nsis",
-          "arch": ["x64", "arm64"]
-        }
-      ]
+      "target": ["nsis"]
     },
     "linux": {
       "icon": "icon.png",
       "category": "Utility",
-      "target": [
-        {
-          "target": "AppImage",
-          "arch": ["x64", "arm64"]
-        },
-        {
-          "target": "deb",
-          "arch": ["x64", "arm64"]
-        }
-      ]
+      "target": ["AppImage", "deb"]
     },
     "mac": {
       "icon": "icon.png",
       "category": "public.app-category.developer-tools",
-      "target": [
-        {
-          "target": "dmg",
-          "arch": ["arm64", "x64"]
-        },
-        {
-          "target": "zip",
-          "arch": ["arm64", "x64"]
-        }
-      ]
+      "target": ["dmg", "zip"]
     }
   }
 }
