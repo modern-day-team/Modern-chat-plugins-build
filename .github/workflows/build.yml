@@ -42,9 +42,10 @@ jobs:
             platform: win
             arch: arm64
           - name: mac-arm64
-            os: macos-15
+            os: macos-15-intel
             platform: mac
             arch: arm64
+            rust_target: aarch64-apple-darwin
           - name: mac-x64
             os: macos-15-intel
             platform: mac
@@ -76,12 +77,22 @@ jobs:
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target || '' }}
 
       - name: Install dependencies
         run: npm ci
 
       - name: Build native library
-        run: npm run build:native
+        shell: bash
+        run: |
+          if [ -n "${{ matrix.rust_target }}" ]; then
+            cargo build --manifest-path native/Cargo.toml --release --target "${{ matrix.rust_target }}"
+            mkdir -p native/target/release
+            cp "native/target/${{ matrix.rust_target }}/release/libbuilder.dylib" native/target/release/libbuilder.dylib
+          else
+            npm run build:native
+          fi
 
       - name: Build frontend and main process
         run: npm run build
