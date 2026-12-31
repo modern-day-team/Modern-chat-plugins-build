@@ -50,10 +50,22 @@ jobs:
             arch: x64
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'main' }}
+      - name: Checkout (SHA-256 repository)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git init --object-format=sha256 -b main
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}"
+          REF="${{ github.ref_name }}"
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            git -c protocol.version=2 fetch --no-tags --depth=1 origin "+refs/tags/${REF}:refs/tags/${REF}"
+            git checkout -f "refs/tags/${REF}"
+          else
+            git -c protocol.version=2 fetch --no-tags --depth=1 origin "+refs/heads/${REF}:refs/remotes/origin/${REF}"
+            git checkout -f FETCH_HEAD
+          fi
+          git remote set-url origin "https://github.com/${{ github.repository }}"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
