@@ -40,7 +40,7 @@ npm start
 | Linux arm64 | `ubuntu-24.04-arm` | `AppImage`（electron-builder 的 fpm 无 arm64 版，故不生成 deb） |
 | Windows x86_64 | `windows-2025` | `nsis` 安装程序（`.exe`） |
 | Windows arm64 | `windows-11-arm` | `nsis` 安装程序（`.exe`） |
-| macOS Apple Silicon (arm64) | `macos-15` | `dmg`、`zip` |
+| macOS Apple Silicon (arm64) | `macos-15-intel`（交叉编译 `aarch64-apple-darwin`） | `dmg`、`zip` |
 | macOS Intel (x64) | `macos-15-intel` | `dmg`、`zip` |
 
 触发方式：
