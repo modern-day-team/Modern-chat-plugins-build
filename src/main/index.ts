@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu } from 'electron'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, extname, join, relative, sep } from 'node:path'
+import { basename, extname, join, relative } from 'node:path'
 import koffi from 'koffi'
 import { compileScript, compileTemplate, parse } from '@vue/compiler-sfc'
 import * as esbuild from 'esbuild'
@@ -22,6 +22,9 @@ interface Manifest {
 }
 
 const OUT_CAPACITY = 1024 * 1024
+const IS_WIN = process.platform === 'win32'
+const IS_MAC = process.platform === 'darwin'
+const NATIVE_LIB = IS_WIN ? 'builder.dll' : IS_MAC ? 'libbuilder.dylib' : 'libbuilder.so'
 let mainWindow: BrowserWindow | null = null
 
 function suggestName(src: string): string {
@@ -31,18 +34,24 @@ function suggestName(src: string): string {
   return name
 }
 
+function nativeArtifact(libName: string): { src: string; name: string } {
+  if (IS_WIN) return { src: `${libName}.dll`, name: `lib/${libName}.dll` }
+  if (IS_MAC) return { src: `lib${libName}.dylib`, name: `lib/lib${libName}.dylib` }
+  return { src: `lib${libName}.so`, name: `lib/lib${libName}.so` }
+}
+
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null)
 
   const dllPath = app.isPackaged
-    ? join(process.resourcesPath, 'native', 'builder.dll')
-    : join(app.getAppPath(), 'native', 'target', 'release', 'builder.dll')
+    ? join(process.resourcesPath, 'native', NATIVE_LIB)
+    : join(app.getAppPath(), 'native', 'target', 'release', NATIVE_LIB)
 
   let lib: ReturnType<typeof koffi.load>
   try {
     lib = koffi.load(dllPath)
   } catch (err) {
-    console.error('[Plugin Builder] builder.dll 加载失败:', err)
+    console.error(`[Plugin Builder] ${NATIVE_LIB} 加载失败:`, err)
     app.quit()
     return
   }
@@ -133,13 +142,14 @@ app.whenReady().then(() => {
     const cargo = readFileSync(join(dir, 'Cargo.toml'), 'utf-8')
     const m = cargo.match(/\[lib\]\s*[\s\S]*?name\s*=\s*"([^"]+)"/)
     const libName = m?.[1] ?? basename(dir).replace(/[^a-zA-Z0-9_-]/g, '_')
-    const dllPath = join(dir, 'target', 'release', `${libName}.dll`)
-    if (!existsSync(dllPath)) return { ok: false, message: `未找到 ${libName}.dll` }
+    const artifact = nativeArtifact(libName)
+    const dllPath = join(dir, 'target', 'release', artifact.src)
+    if (!existsSync(dllPath)) return { ok: false, message: `未找到 ${artifact.src}` }
     const extra: PackFile[] = []
     const walk = (cur: string) => {
       for (const e of readdirSync(cur, { withFileTypes: true })) {
         const full = join(cur, e.name)
-        if (full.includes(`${sep}target${sep}`)) continue
+        if (relative(dir, full).replace(/\\/g, '/').split('/').includes('target')) continue
         if (e.isDirectory()) walk(full)
         else if (e.name.endsWith('.rs') || e.name === 'Cargo.toml') {
           extra.push({ src: full, name: `src/${relative(dir, full).replace(/\\/g, '/')}` })
@@ -149,9 +159,9 @@ app.whenReady().then(() => {
     walk(dir)
     return {
       ok: true,
-      file: { src: dllPath, name: `lib/${libName}.dll` },
+      file: { src: dllPath, name: artifact.name },
       extra,
-      message: `Rust 目录编译成功：${libName}.dll（并附带 ${extra.length} 个源码文件）`
+      message: `Rust 目录编译成功：${artifact.src}（并附带 ${extra.length} 个源码文件）`
     }
   })
 
@@ -265,11 +275,12 @@ export function mount(container, api) {
 
   ipcMain.handle('builder:compile-rs', (_event, id: string, source: string) => {
     if (!id || !source.trim()) return { ok: false, message: '请填写插件 ID 与 Rust 源码' }
+    const libName = id.replace(/[^a-zA-Z0-9_-]/g, '_')
     const work = join(tmpdir(), 'mc-builder-rs', id)
     mkdirSync(join(work, 'src'), { recursive: true })
     writeFileSync(
       join(work, 'Cargo.toml'),
-      `[package]\nname = "${id.replace(/[^a-zA-Z0-9_-]/g, '_')}"\nversion = "0.0.1"\nedition = "2021"\n\n[lib]\nname = "${id.replace(/[^a-zA-Z0-9_-]/g, '_')}"\ncrate-type = ["cdylib"]\n\n[profile.release]\npanic = "abort"\nstrip = true\n`,
+      `[package]\nname = "${libName}"\nversion = "0.0.1"\nedition = "2021"\n\n[lib]\nname = "${libName}"\ncrate-type = ["cdylib"]\n\n[profile.release]\npanic = "abort"\nstrip = true\n`,
       'utf-8'
     )
     writeFileSync(join(work, 'src', 'lib.rs'), source, 'utf-8')
@@ -279,15 +290,15 @@ export function mount(container, api) {
       const stderr = (err as { stderr?: string }).stderr || String(err)
       return { ok: false, message: `Rust 编译失败：\n${stderr.slice(-2000)}` }
     }
-    const dllName = basename(work).replace(/[^a-zA-Z0-9_-]/g, '_') + '.dll'
-    const dllPath = join(work, 'target', 'release', dllName)
+    const artifact = nativeArtifact(libName)
+    const dllPath = join(work, 'target', 'release', artifact.src)
     if (!existsSync(dllPath)) {
-      return { ok: false, message: '未找到编译产出的 DLL' }
+      return { ok: false, message: '未找到编译产出的原生库' }
     }
     return {
       ok: true,
-      file: { src: dllPath, name: `lib/${id}.dll` },
-      message: `Rust 源码编译成功：${dllName}`
+      file: { src: dllPath, name: artifact.name },
+      message: `Rust 源码编译成功：${artifact.src}`
     }
   })
 
@@ -376,7 +387,7 @@ export function mount(container, api) {
     minWidth: 760,
     minHeight: 560,
     title: 'Modern Chat 插件打包工具',
-    icon: join(app.getAppPath(), 'icon.ico'),
+    icon: join(app.getAppPath(), IS_WIN ? 'icon.ico' : 'icon.png'),
     frame: false,
     show: false,
     webPreferences: {

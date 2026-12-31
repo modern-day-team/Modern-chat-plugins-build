@@ -8,7 +8,11 @@
     "dev": "node scripts/dev.mjs",
     "build": "vite build && tsc -p tsconfig.node.json",
     "build:native": "cargo build --manifest-path native/Cargo.toml --release",
-    "start": "npm run build:native && npm run build && electron ."
+    "start": "npm run build:native && npm run build && electron .",
+    "dist": "npm run build:native && npm run build && electron-builder",
+    "dist:win": "npm run dist -- --win",
+    "dist:linux": "npm run dist -- --linux",
+    "dist:mac": "npm run dist -- --mac"
   },
   "dependencies": {
     "@vue/compiler-sfc": "^3.5.48",
@@ -20,6 +24,7 @@
     "@types/node": "^22.10.0",
     "@vitejs/plugin-vue": "^5.2.1",
     "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
     "typescript": "^5.7.2",
     "vite": "^6.0.5"
   },
@@ -33,12 +38,18 @@
       "dist/**/*",
       "dist-electron/**/*",
       "icon.ico",
+      "icon.png",
       "package.json"
     ],
     "extraResources": [
       {
-        "from": "native/target/release/builder.dll",
-        "to": "native/builder.dll"
+        "from": "native/target/release/",
+        "to": "native/",
+        "filter": [
+          "builder.dll",
+          "libbuilder.so",
+          "libbuilder.dylib"
+        ]
       }
     ],
     "win": {
@@ -46,9 +57,35 @@
       "target": [
         {
           "target": "nsis",
-          "arch": [
-            "x64"
-          ]
+          "arch": ["x64", "arm64"]
+        }
+      ]
+    },
+    "linux": {
+      "icon": "icon.png",
+      "category": "Utility",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": ["x64", "arm64"]
+        },
+        {
+          "target": "deb",
+          "arch": ["x64", "arm64"]
+        }
+      ]
+    },
+    "mac": {
+      "icon": "icon.png",
+      "category": "public.app-category.developer-tools",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["arm64", "x64"]
+        },
+        {
+          "target": "zip",
+          "arch": ["arm64", "x64"]
         }
       ]
     }

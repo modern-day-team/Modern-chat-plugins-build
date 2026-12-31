@@ -1,0 +1,106 @@
+name: Build Plugin Builder
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: '创建 GitHub Release 并附带全部平台安装包'
+        type: boolean
+        default: true
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x64
+            os: ubuntu-24.04
+            platform: linux
+            arch: x64
+          - name: linux-arm64
+            os: ubuntu-24.04-arm
+            platform: linux
+            arch: arm64
+          - name: win-x64
+            os: windows-2025
+            platform: win
+            arch: x64
+          - name: win-arm64
+            os: windows-11-arm
+            platform: win
+            arch: arm64
+          - name: mac-arm64
+            os: macos-15
+            platform: mac
+            arch: arm64
+          - name: mac-x64
+            os: macos-15-intel
+            platform: mac
+            arch: x64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build native library
+        run: npm run build:native
+
+      - name: Build frontend and main process
+        run: npm run build
+
+      - name: Package installer
+        run: npx electron-builder --${{ matrix.platform }} --${{ matrix.arch }}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            release/*.*
+            !release/*.yml
+            !release/*.yaml
+            !release/*.blockmap
+          if-no-files-found: error
+
+  release:
+    name: Publish Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/') || github.event.inputs.publish_release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v0.0.1-build-{0}', github.run_number) }}
+          name: Modern Chat Plugin Builder ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v0.0.1-build-{0}', github.run_number) }}
+          generate_release_notes: true
+          files: release-assets/*

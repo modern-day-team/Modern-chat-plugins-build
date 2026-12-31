@@ -26,7 +26,31 @@ npm start
 
 开发模式下 `scripts/dev.mjs` 会先编译主进程与 preload，再启动 Vite 与 Electron 窗口。
 
-Windows 打包：`npm run build:win`（需先安装 electron-builder 依赖；打包时自动附带 `builder.dll`）。
+本地打包：`npm run dist`（自动编译 Rust 原生库、前端与主进程，再调用 electron-builder 生成当前平台安装包）。
+
+---
+
+## GitHub Actions 自动构建
+
+`.github/workflows/build.yml` 会在所有平台原生架构的托管 runner 上自动编译并打包，生成以下安装包：
+
+| 目标 | Runner | 产物 |
+|---|---|---|
+| Linux x86_64 | `ubuntu-24.04` | `AppImage`、`deb` |
+| Linux arm64 | `ubuntu-24.04-arm` | `AppImage`、`deb` |
+| Windows x86_64 | `windows-2025` | `nsis` 安装程序（`.exe`） |
+| Windows arm64 | `windows-11-arm` | `nsis` 安装程序（`.exe`） |
+| macOS Apple Silicon (arm64) | `macos-15` | `dmg`、`zip` |
+| macOS Intel (x64) | `macos-15-intel` | `dmg`、`zip` |
+
+触发方式：
+
+- 在仓库 **Actions** 页手动点击 **Run workflow**，勾选「创建 GitHub Release」即可把全部平台产物发布到一次 Release 中；
+- 或推送 `v*` 标签（如 `git tag v0.0.1 && git push origin v0.0.1`），自动创建对应 Release。
+
+构建产物同时作为 workflow Artifacts 保留，可直接在 Actions 运行页下载。
+
+> 各平台会自动编译并附带对应的原生库：Windows `builder.dll`、Linux `libbuilder.so`、macOS `libbuilder.dylib`。macOS 未签名包首次打开如被 Gatekeeper 拦截，可在终端执行 `xattr -cr /Applications/Modern\ Chat\ Plugin\ Builder.app`。
 
 ---
 
@@ -118,6 +142,7 @@ MCPG 魔数 + 格式版本 + 插件 ID + nonce
 │   ├── mcpg/                  # 加密归档格式库（与宿主共享同一规范）
 │   └── builder/               # builder.dll：builder_pack / builder_inspect
 ├── scripts/dev.mjs            # 开发启动脚本
+├── .github/workflows/build.yml # 全平台自动构建与 Release 发布
 ├── examples/                  # 可直接导入本工具打包的示例
 │   ├── hello-plugin/          # 前端 JS + Rust DLL 示例（需先编译得到 lib/hello_plugin.dll）
 │   ├── pure-frontend/         # 纯前端插件（无 DLL）
