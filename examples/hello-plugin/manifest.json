@@ -1,0 +1,11 @@
+{
+  "id": "hello-plugin",
+  "name": "Hello Plugin",
+  "version": "0.0.1",
+  "description": "示例插件：演示前端沙箱与 Rust 侧 DLL 调用，不申请任何敏感权限。",
+  "permissions": [],
+  "entry": {
+    "frontend": "index.js",
+    "native": "lib/hello_plugin.dll"
+  }
+}

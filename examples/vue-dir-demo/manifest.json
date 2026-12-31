@@ -1,0 +1,9 @@
+{
+  "id": "vue-dir-demo",
+  "name": "Vue Dir Demo",
+  "version": "0.0.1",
+  "description": "Vue 目录编译示例：manifest + src/Plugin.vue + src/components",
+  "permissions": [],
+  "entry": { "frontend": "index.js", "style": "style.css" },
+  "render": { "vars": ["title", "accentColor"] }
+}

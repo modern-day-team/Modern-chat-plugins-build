@@ -1,0 +1,22 @@
+# ===== 依赖 =====
+node_modules/
+
+# ===== 构建 / 编译产物 =====
+dist/
+dist-electron/
+release/
+native/target/
+native/*/target/
+examples/*/target/
+*.dll
+*.so
+*.dylib
+*.exe
+*.modcp
+*.modernchatplugin
+
+# ===== 调试与临时文件 =====
+*.log
+*.tmp
+.DS_Store
+.workbuddy/

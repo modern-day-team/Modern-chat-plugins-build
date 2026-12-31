@@ -1,0 +1,10 @@
+{
+  "id": "pure-frontend-demo",
+  "name": "Pure Frontend Demo",
+  "version": "0.0.1",
+  "description": "纯前端示例插件（无 DLL），安装后只需重载页面即可生效。",
+  "permissions": [],
+  "entry": {
+    "frontend": "index.js"
+  }
+}

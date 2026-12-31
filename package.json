@@ -1,0 +1,56 @@
+{
+  "name": "modern-chat-plugin-builder",
+  "version": "0.0.1",
+  "description": "Modern Chat 桌面版 .modernchatplugin / .modcp 插件打包工具",
+  "main": "dist-electron/main/index.js",
+  "license": "MIT",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "vite build && tsc -p tsconfig.node.json",
+    "build:native": "cargo build --manifest-path native/Cargo.toml --release",
+    "start": "npm run build:native && npm run build && electron ."
+  },
+  "dependencies": {
+    "@vue/compiler-sfc": "^3.5.48",
+    "esbuild": "^0.28.2",
+    "koffi": "^2.9.0",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "electron": "^33.2.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5"
+  },
+  "build": {
+    "appId": "com.modernchat.pluginbuilder",
+    "productName": "Modern Chat Plugin Builder",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "icon.ico",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "native/target/release/builder.dll",
+        "to": "native/builder.dll"
+      }
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    }
+  }
+}

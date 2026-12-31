@@ -1,0 +1,12 @@
+[package]
+name = "mc_builder"
+version = "0.0.1"
+edition = "2021"
+
+[lib]
+name = "builder"
+crate-type = ["cdylib"]
+
+[dependencies]
+mcpg = { path = "../mcpg" }
+serde_json = "1"
