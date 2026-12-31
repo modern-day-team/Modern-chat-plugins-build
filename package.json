@@ -58,6 +58,7 @@
     ],
     "win": {
       "icon": "icon.ico",
+      "artifactName": "modern-chat-plugin-builder-${version}-${arch}-setup.${ext}",
       "target": ["nsis"]
     },
     "linux": {
