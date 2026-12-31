@@ -32,6 +32,7 @@ jobs:
             os: ubuntu-24.04-arm
             platform: linux
             arch: arm64
+            args: -c.linux.target=AppImage
           - name: win-x64
             os: windows-2025
             platform: win
@@ -86,7 +87,7 @@ jobs:
         run: npm run build
 
       - name: Package installer
-        run: npx electron-builder --${{ matrix.platform }} --${{ matrix.arch }} --publish never
+        run: npx electron-builder --${{ matrix.platform }} --${{ matrix.arch }} --publish never ${{ matrix.args }}
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4

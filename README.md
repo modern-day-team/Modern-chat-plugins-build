@@ -37,7 +37,7 @@ npm start
 | 目标 | Runner | 产物 |
 |---|---|---|
 | Linux x86_64 | `ubuntu-24.04` | `AppImage`、`deb` |
-| Linux arm64 | `ubuntu-24.04-arm` | `AppImage`、`deb` |
+| Linux arm64 | `ubuntu-24.04-arm` | `AppImage`（electron-builder 的 fpm 无 arm64 版，故不生成 deb） |
 | Windows x86_64 | `windows-2025` | `nsis` 安装程序（`.exe`） |
 | Windows arm64 | `windows-11-arm` | `nsis` 安装程序（`.exe`） |
 | macOS Apple Silicon (arm64) | `macos-15` | `dmg`、`zip` |
